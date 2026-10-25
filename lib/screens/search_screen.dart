@@ -44,6 +44,12 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
         ? const AsyncValue<List<JellyfinItem>>.data([])
         : ref.watch(searchProvider(_query));
 
+    // Screen-level context: viewPadding.bottom here is the unstripped window
+    // value. Scaffold strips the body's bottom padding/viewPadding (a
+    // bottomNavigationBar is always present), so the list needs explicit
+    // bottom padding to keep the last item above the system navigation bar.
+    final bottomPadding = MediaQuery.viewPaddingOf(context).bottom + 8;
+
     return Scaffold(
       appBar: AppBar(
         title: TextField(
@@ -69,6 +75,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             return const Center(child: Text('No results found'));
           }
           return ListView.builder(
+            padding: EdgeInsets.only(bottom: bottomPadding),
             itemCount: items.length,
             itemBuilder: (context, index) {
               final item = items[index];

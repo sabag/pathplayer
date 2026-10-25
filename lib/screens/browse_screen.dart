@@ -17,6 +17,11 @@ class BrowseScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final itemsAsync = ref.watch(rootItemsProvider);
+    // Screen-level context: viewPadding.bottom here is the unstripped window
+    // value. Scaffold strips the body's bottom padding/viewPadding (a
+    // bottomNavigationBar is always present), so the list needs explicit
+    // bottom padding to keep the last item above the system navigation bar.
+    final bottomPadding = MediaQuery.viewPaddingOf(context).bottom + 8;
 
     return Scaffold(
       appBar: AppBar(
@@ -55,6 +60,7 @@ class BrowseScreen extends ConsumerWidget {
       ),
       body: itemsAsync.when(
         data: (items) => ListView.builder(
+          padding: EdgeInsets.only(bottom: bottomPadding),
           itemCount: items.length,
           itemBuilder: (context, index) {
             final item = items[index];

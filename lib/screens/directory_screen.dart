@@ -63,6 +63,12 @@ class _DirectoryScreenState extends ConsumerState<DirectoryScreen> {
   @override
   Widget build(BuildContext context) {
     final directoryAsync = ref.watch(directoryProvider(widget.id));
+    // Screen-level context: viewPadding.bottom here is the unstripped window
+    // value. Scaffold strips the body's bottom padding/viewPadding (a
+    // bottomNavigationBar is always present), so _DirectoryList receives this
+    // as explicit bottom padding to keep the last item above the system
+    // navigation bar.
+    final bottomPadding = MediaQuery.viewPaddingOf(context).bottom + 8;
 
     return Scaffold(
       appBar: AppBar(
@@ -91,6 +97,7 @@ class _DirectoryScreenState extends ConsumerState<DirectoryScreen> {
       body: directoryAsync.when(
         data: (items) => _DirectoryList(
           items: items,
+          bottomPadding: bottomPadding,
           isShuffling: _shuffling,
           onPlayItem: (item, audioItems) {
             final startIndex = audioItems.indexOf(item);
@@ -117,12 +124,14 @@ class _DirectoryScreenState extends ConsumerState<DirectoryScreen> {
 class _DirectoryList extends StatelessWidget {
   const _DirectoryList({
     required this.items,
+    required this.bottomPadding,
     required this.isShuffling,
     required this.onPlayItem,
     required this.onShuffleAll,
   });
 
   final List<JellyfinItem> items;
+  final double bottomPadding;
   final bool isShuffling;
   final void Function(JellyfinItem item, List<JellyfinItem> audioItems) onPlayItem;
   final VoidCallback onShuffleAll;
@@ -134,6 +143,7 @@ class _DirectoryList extends StatelessWidget {
     final canShuffle = items.isNotEmpty;
 
     return ListView.builder(
+      padding: EdgeInsets.only(bottom: bottomPadding),
       itemCount: folderItems.length +
           audioItems.length +
           (canShuffle ? 1 : 0),
