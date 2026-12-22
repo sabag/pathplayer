@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:audio_service/audio_service.dart';
+import 'package:flutter/foundation.dart';
 import 'package:just_audio/just_audio.dart';
 
 import '../models/jellyfin_item.dart';
@@ -35,7 +36,17 @@ class AudioPlayerHandler extends BaseAudioHandler {
   List<JellyfinItem> _queue = [];
   int _queueIndex = -1;
 
+  /// Bumped whenever the in-memory queue or the current index changes, so the
+  /// UI can refresh queue-aware controls (e.g. the now-playing swipe).
+  final ValueNotifier<int> queueRevision = ValueNotifier<int>(0);
+
   AudioPlayer get player => _player;
+
+  /// Read-only view of the current queue.
+  List<JellyfinItem> get queueItems => List<JellyfinItem>.unmodifiable(_queue);
+
+  /// Index of the current item in [queueItems], or -1 when nothing is loaded.
+  int get queueIndex => _queueIndex;
 
   @override
   Future<void> skipToNext() async {
@@ -73,6 +84,7 @@ class AudioPlayerHandler extends BaseAudioHandler {
     if (_queueIndex >= 0) {
       await _loadQueueIndex();
     }
+    queueRevision.value++;
   }
 
   Future<void> playItem(JellyfinItem item) async {
@@ -121,6 +133,7 @@ class AudioPlayerHandler extends BaseAudioHandler {
     await _player.setAudioSource(
       AudioSource.uri(Uri.parse(_api.streamUrl(item.id))),
     );
+    queueRevision.value++;
   }
 
   @override
