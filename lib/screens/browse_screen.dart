@@ -3,12 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../providers/auth_controller.dart';
 import '../providers/player_provider.dart';
+import '../providers/recent_plays_provider.dart';
 import '../providers/root_indexes_provider.dart';
 import '../utils/error_message.dart';
 import '../widgets/folder_tile.dart';
 import '../widgets/mini_player.dart';
 import '../widgets/track_tile.dart';
 import 'directory_screen.dart';
+import 'history_screen.dart';
 import 'search_screen.dart';
 
 class BrowseScreen extends ConsumerWidget {
@@ -17,6 +19,7 @@ class BrowseScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final itemsAsync = ref.watch(rootItemsProvider);
+    final hasHistory = ref.watch(recentPlaysProvider).isNotEmpty;
     // Screen-level context: viewPadding.bottom here is the unstripped window
     // value. Scaffold strips the body's bottom padding/viewPadding (a
     // bottomNavigationBar is always present), so the list needs explicit
@@ -59,34 +62,52 @@ class BrowseScreen extends ConsumerWidget {
         ],
       ),
       body: itemsAsync.when(
-        data: (items) => ListView.builder(
-          padding: EdgeInsets.only(bottom: bottomPadding),
-          itemCount: items.length,
-          itemBuilder: (context, index) {
-            final item = items[index];
-            if (item.isAudio) {
-              return TrackTile(
-                item: item,
+        data: (items) {
+          final offset = hasHistory ? 1 : 0;
+          return ListView.builder(
+            padding: EdgeInsets.only(bottom: bottomPadding),
+            itemCount: items.length + offset,
+            itemBuilder: (context, index) {
+              if (hasHistory && index == 0) {
+                return ListTile(
+                  leading: const Icon(Icons.history),
+                  title: const Text('היסטוריית השמעה'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const HistoryScreen(),
+                      ),
+                    );
+                  },
+                );
+              }
+
+              final item = items[index - offset];
+              if (item.isAudio) {
+                return TrackTile(
+                  item: item,
+                  onTap: () {
+                    ref.read(playerNotifierProvider.notifier).playItem(item);
+                  },
+                );
+              }
+              return FolderTile(
+                title: item.displayName,
                 onTap: () {
-                  ref.read(playerNotifierProvider.notifier).playItem(item);
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => DirectoryScreen(
+                        id: item.id,
+                        name: item.displayName,
+                      ),
+                    ),
+                  );
                 },
               );
-            }
-            return FolderTile(
-              title: item.displayName,
-              onTap: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => DirectoryScreen(
-                      id: item.id,
-                      name: item.displayName,
-                    ),
-                  ),
-                );
-              },
-            );
-          },
-        ),
+            },
+          );
+        },
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, stack) => Center(
           child: Padding(

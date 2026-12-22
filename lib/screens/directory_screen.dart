@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/jellyfin_item.dart';
-import '../providers/auth_controller.dart';
 import '../providers/directory_provider.dart';
 import '../providers/player_provider.dart';
 import '../utils/error_message.dart';
@@ -32,22 +31,17 @@ class _DirectoryScreenState extends ConsumerState<DirectoryScreen> {
     setState(() => _shuffling = true);
 
     try {
-      final api = ref.read(apiClientProvider);
-      final audio = await api.getRecursiveAudio(widget.id);
+      final started = await ref
+          .read(playerNotifierProvider.notifier)
+          .shuffleDirectory(widget.id, widget.name);
 
       if (!mounted) return;
 
-      if (audio.isEmpty) {
+      if (!started) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('No audio files found in this folder.')),
         );
-        return;
       }
-
-      await ref.read(playerNotifierProvider.notifier).playItems(
-            audio,
-            shuffle: true,
-          );
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
