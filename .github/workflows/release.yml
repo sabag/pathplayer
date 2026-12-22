@@ -14,6 +14,11 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          # Full history and tags so the release notes can diff against the
+          # previous release tag.
+          fetch-depth: 0
+          fetch-tags: true
 
       - name: Set up Java 17
         uses: actions/setup-java@v4
@@ -51,17 +56,43 @@ jobs:
           cp build/app/outputs/flutter-apk/app-release.apk \
              build/app/outputs/flutter-apk/PathPlayer-${VERSION}.apk
 
+      - name: Build release notes
+        run: |
+          TAG="${{ github.ref_name }}"
+          # Nearest ancestor release tag, i.e. the release this one builds on.
+          PREV_TAG="$(git describe --tags --abbrev=0 "${TAG}^" 2>/dev/null || true)"
+          if [ -n "$PREV_TAG" ]; then
+            RANGE="${PREV_TAG}..${TAG}"
+            SINCE=" since ${PREV_TAG}"
+          else
+            RANGE="${TAG}"
+            SINCE=""
+          fi
+          {
+            echo "## PathPlayer ${TAG}"
+            echo
+            echo "### What's changed${SINCE}"
+            # Only user-facing commits; hide chore/docs/ci noise.
+            CHANGES="$(git log --no-merges --pretty=format:'- %s (%h)' "$RANGE" | grep -E '^- (feat|fix|perf)' || true)"
+            if [ -n "$CHANGES" ]; then
+              echo "$CHANGES"
+            else
+              echo "- Internal changes only"
+            fi
+            echo
+            echo "### Installation"
+            echo "1. Download \`PathPlayer-${TAG}.apk\` below"
+            echo "2. On your Android device, enable **Install from unknown sources** in Settings"
+            echo "3. Open the APK and install"
+          } > RELEASE_NOTES.md
+          echo "----- RELEASE_NOTES.md -----"
+          cat RELEASE_NOTES.md
+
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           name: PathPlayer ${{ github.ref_name }}
-          body: |
-            ## PathPlayer ${{ github.ref_name }}
-
-            ### Installation
-            1. Download `PathPlayer-${{ github.ref_name }}.apk` below
-            2. On your Android device, enable **Install from unknown sources** in Settings
-            3. Open the APK and install
+          body_path: RELEASE_NOTES.md
           files: build/app/outputs/flutter-apk/PathPlayer-${{ github.ref_name }}.apk
           draft: false
           prerelease: false
