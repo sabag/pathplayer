@@ -13,16 +13,6 @@ class MiniPlayer extends ConsumerWidget {
     return '$minutes:$seconds';
   }
 
-  void _handleSwipe(DragEndDetails details, PlayerNotifier player) {
-    final velocity = details.primaryVelocity;
-    if (velocity == null) return;
-    if (velocity > 200) {
-      player.skipToPrevious();
-    } else if (velocity < -200) {
-      player.skipToNext();
-    }
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final player = ref.watch(playerNotifierProvider);
@@ -53,7 +43,6 @@ class MiniPlayer extends ConsumerWidget {
                   ),
                 );
               },
-              onHorizontalDragEnd: (details) => _handleSwipe(details, player),
               child: Row(
                 children: [
                   const Icon(Icons.music_note),
@@ -84,10 +73,6 @@ class MiniPlayer extends ConsumerWidget {
                       player.isPlaying ? Icons.pause : Icons.play_arrow,
                     ),
                     onPressed: player.togglePlayPause,
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.skip_next),
-                    onPressed: player.skipToNext,
                   ),
                 ],
               ),
